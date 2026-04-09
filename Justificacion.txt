@@ -1,0 +1,23 @@
+Dónde realizó los cambios
+Todos los cambios correspondientes a la Fase 2 se realizaron dentro de la clase AddEditFragment.java.
+Para el Ejercicio 1 (Normalización del teléfono), modifiqué el método existente jaraValidarDatosFormulario().
+Para el Ejercicio 2 (Cambios no guardados), agregué variables globales para guardar el estado inicial (jaraOriginalNombre, jaraOriginalTelefono, etc.), creé los métodos auxiliares jaraCapturarDatosOriginales() y jaraHayCambiosSinGuardar(), e implementé la intercepción de salida usando OnBackPressedCallback a través del OnBackPressedDispatcher de la Actividad.
+
+Por qué eligió ese lugar
+Elegí hacer estos cambios directamente en el AddEditFragment porque es el controlador de la interfaz de usuario encargado exclusivamente de la entrada y edición de datos.
+
+Para el teléfono: Es el lugar lógico y seguro para limpiar la entrada (sanitización) justo antes de validar las reglas de negocio y antes de que el método saveContact() empaquete los datos hacia la base de datos.
+
+Para la alerta de salida: Interceptar el botón de retroceso a nivel del Fragmento me asegura capturar la intención del usuario exactamente en la pantalla de edición, antes de que el FragmentManager del MainActivity destruya la vista actual y regrese a la lista de contactos.
+
+Qué problemas encontró
+
+En la normalización del teléfono, el problema era que si el usuario ingresaba separadores comunes como "099 123-4567", la validación por expresión regular fallaba por sobrepasar la longitud y contener caracteres no numéricos. Además, si se guardaba sin limpiar, la base de datos almacenaría esos símbolos, rompiendo la regla de guardar solo números.
+
+En la validación de cambios no guardados, el reto principal era cumplir estrictamente la regla: "si el usuario modifica un campo y vuelve exactamente al valor original, no debe considerarse cambio". Utilizar un TextWatcher (que escucha cada tecla presionada en tiempo real) habría sido problemático, ya que marcaría el estado como "modificado" a la primera pulsación, haciendo complejo revertir la bandera si el usuario borraba el texto añadido.
+
+Cómo los resolvió
+
+Para el teléfono, extraje el texto del EditText y le apliqué los métodos encadenados .replace(" ", "").replace("-", ""). Luego de obtener este texto limpio (solo números), utilicé el método .setText() para reescribirlo en el campo visual. Al hacer esto, la validación posterior por expresión regular (\\d{10}) funciona perfectamente sobre la cadena limpia, y garantizo que al momento de llamar a saveContact(), se guarden únicamente los dígitos.
+
+Para los cambios no guardados, descarté los eventos de teclado en tiempo real. La solución más eficiente fue tomar una "fotografía" en variables de texto (jaraCapturarDatosOriginales()) con los valores exactos al momento de cargar la vista. Posteriormente, evalúo el estado de los campos contra esas variables originales (jaraHayCambiosSinGuardar()) única y exclusivamente en el instante en que el usuario intenta accionar el botón de "Atrás". Si los textos coinciden plenamente, se permite la salida normal; si hay diferencias, se bloquea y se despliega el AlertDialog.
